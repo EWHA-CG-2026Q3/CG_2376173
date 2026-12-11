@@ -34,6 +34,8 @@ public class Mid_LotusMesh : MonoBehaviour
 
     Mesh mesh;
     bool dirty;
+    // [기말] 꽃잎 UV: u는 꽃잎 폭(왼 0, 가운데 0.5, 오른 1), v는 밑동 0 → 끝 1. Final_LotusPetal 셰이더의 두 단계 색에 씀
+    readonly List<Vector2> uvs = new List<Vector2>();
 
     void OnEnable() => Build();
     void OnValidate() => dirty = true;
@@ -45,6 +47,7 @@ public class Mid_LotusMesh : MonoBehaviour
         dirty = false;
         List<Vector3> vertices = new List<Vector3>();
         List<int> triangles = new List<int>();
+        uvs.Clear();
 
         foreach (PetalLayer layer in layers)
             for (int i = 0; i < layer.count; i++)
@@ -56,6 +59,7 @@ public class Mid_LotusMesh : MonoBehaviour
         mesh = new Mesh { name = "Lotus", hideFlags = HideFlags.DontSave };
         mesh.vertices = vertices.ToArray();
         mesh.triangles = triangles.ToArray();
+        mesh.SetUVs(0, uvs);
         mesh.RecalculateNormals();
         GetComponent<MeshFilter>().sharedMesh = mesh;
     }
@@ -81,6 +85,7 @@ public class Mid_LotusMesh : MonoBehaviour
             vertices.Add(center - side * halfWidth + lift);
             vertices.Add(center);
             vertices.Add(center + side * halfWidth + lift);
+            uvs.Add(new Vector2(0f, t)); uvs.Add(new Vector2(0.5f, t)); uvs.Add(new Vector2(1f, t));
         }
 
         for (int j = 0; j < rows; j++)
@@ -104,9 +109,11 @@ public class Mid_LotusMesh : MonoBehaviour
             Vector3 dir = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
             vertices.Add(dir * podRadius * 0.6f);
             vertices.Add(dir * podRadius + Vector3.up * podHeight);
+            uvs.Add(new Vector2(0.5f, 0f)); uvs.Add(new Vector2(0.5f, 0f));
         }
         int top = vertices.Count;
         vertices.Add(Vector3.up * podHeight);
+        uvs.Add(new Vector2(0.5f, 0f));
 
         for (int i = 0; i < podSides; i++)
         {

@@ -20,6 +20,11 @@ public class Mid_FloatingLantern : MonoBehaviour
     [SerializeField] float swayDeg = 8f;
     [SerializeField] float scale = 1.4f;
 
+    [Header("불규칙 궤도 (기말 코멘트 반영, 0이면 중간과 같음)")]
+    [SerializeField] float radiusWobble = 0f;      // 궤도 반지름이 흔들리는 폭 (m)
+    [SerializeField] float angleWobbleDeg = 0f;    // 궤도 위에서 앞서거나 뒤처지는 각도 (도)
+    [SerializeField] float wobbleSpeed = 0.06f;    // 흔들림이 바뀌는 빠르기
+
     [Header("불빛")]
     [SerializeField] Transform lightTarget;
     [SerializeField] Vector3 lightLocalOffset = new Vector3(0f, 0.12f, 0f);
@@ -62,6 +67,10 @@ public class Mid_FloatingLantern : MonoBehaviour
     public Matrix4x4 BuildMatrix(float time)
     {
         float orbitAngle = phaseDeg + orbitSpeedDeg * time;
+        // Perlin 노이즈(0~1)를 -1~1로 바꿔 반지름과 각도를 천천히 불규칙하게 흔듦 → 정해진 원을 기계적으로 돌지 않게
+        float seed = phaseDeg * 0.0137f;
+        float radius = orbitRadius + radiusWobble * (Mathf.PerlinNoise(time * wobbleSpeed, seed) * 2f - 1f);
+        orbitAngle += angleWobbleDeg * (Mathf.PerlinNoise(seed + 17.3f, time * wobbleSpeed) * 2f - 1f);
 
         float rise = 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * (time / riseSeconds + phaseDeg / 360f));
         float height = Mathf.Lerp(minHeight, maxHeight, rise);
@@ -71,7 +80,7 @@ public class Mid_FloatingLantern : MonoBehaviour
 
         Matrix4x4 toCenter = Matrix4x4.Translate(orbitCenter);
         Matrix4x4 orbit = Matrix4x4.Rotate(Quaternion.Euler(0f, orbitAngle, 0f));
-        Matrix4x4 lift = Matrix4x4.Translate(new Vector3(orbitRadius, height, 0f));
+        Matrix4x4 lift = Matrix4x4.Translate(new Vector3(radius, height, 0f));
         Matrix4x4 spinAndSway = Matrix4x4.Rotate(Quaternion.Euler(sway, spin, sway * 0.5f));
         Matrix4x4 size = Matrix4x4.Scale(Vector3.one * scale);
 
